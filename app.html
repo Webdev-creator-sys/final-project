@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#123c2b" />
+  <meta name="description" content="Build a soccer career season by season in this single-page career simulator." />
+  <title>Legends League — Soccer Career Simulator</title>
+  <style>
+    :root {
+      --pitch: #123c2b;
+      --pitch-deep: #0c2d20;
+      --field: #1f6847;
+      --field-line: #458564;
+      --lime: #d9f36a;
+      --paper: #f4f6ef;
+      --white: #fff;
+      --ink: #16231c;
+      --muted: #65736a;
+      --line: #dfe6dc;
+      --gold: #e4b85e;
+      --red: #bd544e;
+      --radius: 16px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--paper); line-height: 1.5; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px max(22px, calc((100vw - 1180px) / 2)); color: var(--white); background: var(--pitch-deep); }
+    .back-link { color: #e1e9df; font-size: 13px; font-weight: 650; text-decoration: none; }
+    .back-link:hover { color: var(--lime); }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+    .brand-mark { display: grid; width: 31px; height: 31px; place-items: center; color: var(--pitch-deep); background: var(--lime); border-radius: 50%; font-size: 17px; }
+    .page { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+    .intro { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(220px, .7fr); align-items: center; gap: 36px; padding: 46px 0 32px; }
+    .eyebrow { margin: 0 0 11px; color: var(--field); font-size: 11px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 700px; margin-bottom: 12px; color: var(--pitch-deep); font-size: clamp(34px, 5vw, 55px); line-height: 1.04; letter-spacing: -.055em; }
+    .intro-copy > p:last-child { max-width: 640px; margin-bottom: 0; color: var(--muted); font-size: 15px; }
+    .pitch-art { position: relative; height: 132px; overflow: hidden; border: 1px solid #377457; border-radius: 14px; background: repeating-linear-gradient(90deg, #1f6847 0 46px, #246f4e 46px 92px); }
+    .pitch-art::before { position: absolute; inset: 12px 15px; border: 1px solid rgb(255 255 255 / 54%); border-radius: 4px; content: ""; }
+    .pitch-art::after { position: absolute; top: 12px; bottom: 12px; left: 50%; width: 1px; background: rgb(255 255 255 / 54%); content: ""; }
+    .center-circle { position: absolute; top: 50%; left: 50%; width: 58px; height: 58px; transform: translate(-50%, -50%); border: 1px solid rgb(255 255 255 / 54%); border-radius: 50%; }
+    .pitch-ball { position: absolute; top: 50%; left: 52%; z-index: 1; font-size: 22px; transform: translate(-50%, -50%); filter: drop-shadow(0 4px 6px rgb(0 0 0 / 25%)); }
+    .app-shell { min-height: 410px; margin-bottom: 45px; overflow: hidden; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 18px 55px rgb(25 53 37 / 8%); }
+    .app-topline { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 22px; color: #e8f1e9; background: var(--pitch); }
+    .app-topline strong { font-size: 13px; letter-spacing: .04em; }
+    .season-tag { padding: 5px 9px; color: var(--pitch-deep); background: var(--lime); border-radius: 20px; font-size: 11px; font-weight: 800; }
+    .panel { padding: clamp(20px, 4vw, 36px); }
+    .panel[hidden] { display: none; }
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 24px; }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field label { color: var(--ink); font-size: 12px; font-weight: 800; }
+    .field input, .field select { min-height: 47px; width: 100%; padding: 0 13px; color: var(--ink); background: #fbfcf9; border: 1px solid #cbd6cd; border-radius: 8px; }
+    .button { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 0 17px; color: var(--pitch-deep); background: var(--lime); border: 0; border-radius: 8px; font-size: 13px; font-weight: 850; transition: transform .15s ease, filter .15s ease; }
+    .button:hover { transform: translateY(-1px); filter: brightness(.97); }
+    .button.secondary { color: var(--pitch); background: var(--white); border: 1px solid #b9c9bd; }
+    .button.danger { color: #fff; background: var(--red); }
+    .setup-submit { margin-top: 24px; }
+    .note { margin: 13px 0 0; color: var(--muted); font-size: 12px; }
+    .game-grid { display: grid; grid-template-columns: minmax(230px, .78fr) minmax(0, 1.5fr); gap: 26px; }
+    .player-card { padding: 20px; background: #f4f7f1; border: 1px solid var(--line); border-radius: 12px; }
+    .player-head { display: flex; align-items: center; gap: 12px; margin-bottom: 19px; }
+    .avatar { display: grid; width: 49px; height: 49px; flex: 0 0 auto; place-items: center; color: var(--pitch-deep); background: var(--lime); border-radius: 50%; font-size: 24px; }
+    .player-head h2 { margin: 0 0 2px; font-size: 18px; line-height: 1.2; }
+    .player-head p { margin: 0; color: var(--muted); font-size: 12px; }
+    .club-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 19px; padding: 11px 12px; background: var(--white); border-radius: 8px; }
+    .club-row span:first-child { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+    .club-row strong { color: var(--pitch); font-size: 12px; text-align: right; }
+    .stat { margin-top: 14px; }
+    .stat-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 12px; }
+    .stat-top span:first-child { color: var(--muted); font-weight: 700; }
+    .stat-top strong { font-variant-numeric: tabular-nums; }
+    .meter { height: 8px; overflow: hidden; background: #dfe7df; border-radius: 9px; }
+    .meter-fill { height: 100%; width: 50%; background: var(--field); border-radius: inherit; transition: width .35s ease; }
+    .stat:nth-of-type(2) .meter-fill { background: #74a755; }
+    .stat:nth-of-type(3) .meter-fill { background: #4e8c82; }
+    .stat:nth-of-type(4) .meter-fill { background: #d49c44; }
+    .season-main h2 { margin: 0 0 5px; color: var(--pitch-deep); font-size: 24px; letter-spacing: -.03em; }
+    .season-main > p { margin-bottom: 18px; color: var(--muted); font-size: 13px; }
+    .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    .action-card { min-height: 135px; padding: 15px; color: var(--ink); background: #fbfcf9; border: 1px solid var(--line); border-radius: 11px; text-align: left; transition: border .15s, transform .15s, background .15s; }
+    .action-card:hover { transform: translateY(-2px); background: #f4f8ee; border-color: #96b27b; }
+    .action-icon { display: block; margin-bottom: 10px; font-size: 23px; }
+    .action-card strong { display: block; margin-bottom: 5px; font-size: 13px; }
+    .action-card small { display: block; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .notice { margin-top: 18px; padding: 16px 17px; background: #f3f7ec; border-left: 4px solid var(--field); border-radius: 7px; }
+    .notice h3 { margin: 0 0 4px; font-size: 14px; }
+    .notice p { margin: 0; color: var(--muted); font-size: 13px; }
+    .event-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+    .summary-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0 0; }
+    .summary-chip { padding: 7px 10px; color: var(--pitch); background: #eaf0e8; border-radius: 6px; font-size: 12px; font-weight: 750; }
+    .career-end { text-align: center; }
+    .trophy { margin: 2px 0 12px; font-size: 44px; }
+    .career-end h2 { margin: 0 0 8px; color: var(--pitch-deep); font-size: clamp(27px, 4vw, 38px); letter-spacing: -.04em; }
+    .career-end > p { color: var(--muted); }
+    .rank-badge { display: inline-block; margin: 7px 0 22px; padding: 8px 15px; color: var(--pitch-deep); background: var(--lime); border-radius: 25px; font-size: 12px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; }
+    .final-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 720px; margin: 0 auto 23px; }
+    .final-stat { padding: 15px 10px; background: #f4f7f1; border-radius: 9px; }
+    .final-stat strong { display: block; color: var(--pitch); font-size: 22px; }
+    .final-stat span { display: block; color: var(--muted); font-size: 11px; }
+    .end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .history { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .history h3 { margin-bottom: 10px; color: var(--pitch); font-size: 13px; }
+    .history-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px 18px; margin: 0; padding: 0; list-style: none; }
+    .history-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; color: var(--muted); border-bottom: 1px solid #edf0ea; font-size: 11px; }
+    .history-list strong { color: var(--ink); }
+    .footer { padding: 0 0 30px; color: var(--muted); font-size: 11px; text-align: center; }
+
+    @media (max-width: 800px) {
+      .intro { grid-template-columns: 1fr; gap: 21px; padding-top: 35px; }
+      .pitch-art { max-width: 480px; }
+      .game-grid { grid-template-columns: 1fr; }
+      .player-card { order: 1; }
+      .season-main { order: 0; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 12px 17px; }
+      .brand { font-size: 10px; letter-spacing: .08em; }
+      .brand-mark { width: 28px; height: 28px; }
+      .back-link { font-size: 11px; }
+      .page { width: calc(100% - 26px); }
+      .intro { padding: 29px 0 21px; }
+      .intro-copy > p:last-child { font-size: 14px; }
+      .pitch-art { height: 98px; }
+      .app-topline { padding: 12px 15px; }
+      .panel { padding: 18px 15px; }
+      .setup-grid { grid-template-columns: 1fr; gap: 15px; margin-top: 18px; }
+      .game-grid { gap: 16px; }
+      .action-grid { grid-template-columns: 1fr; }
+      .action-card { display: grid; grid-template-columns: 34px 1fr; min-height: unset; align-items: start; padding: 13px; }
+      .action-icon { grid-row: span 2; margin: 0; }
+      .action-card strong { margin: 0 0 3px; }
+      .final-grid { grid-template-columns: repeat(2, 1fr); }
+      .history-list { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="back-link" href="scratch.html">← Back to my page</a>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">⚽</span><span>Legends League</span></div>
+  </header>
+
+  <main class="page">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <p class="eyebrow">Your story. Your legacy.</p>
+        <h1 id="page-title">Build a career among the legends.</h1>
+        <p>Start as a 17-year-old prospect and shape every season. Train, recover, and grow your reputation as you climb from a youth side toward the world’s elite. Manage your fitness carefully—every choice moves your story forward.</p>
+      </div>
+      <div class="pitch-art" aria-hidden="true"><span class="center-circle"></span><span class="pitch-ball">⚽</span></div>
+    </section>
+
+    <section class="app-shell" aria-label="Soccer career simulator">
+      <div class="app-topline"><strong>CAREER MODE</strong><span class="season-tag" id="season-tag">NEW SAVE</span></div>
+
+      <section class="panel" id="setup-panel">
+        <p class="eyebrow">Create your player</p>
+        <h2>Every legend starts somewhere.</h2>
+        <p class="note">Choose a name and role. Your starting ratings are randomized between 40 and 60, so every career begins a little differently.</p>
+        <form id="setup-form">
+          <div class="setup-grid">
+            <div class="field"><label for="player-name">Player name</label><input id="player-name" name="playerName" maxlength="24" required autocomplete="given-name" placeholder="e.g. Alex Morgan" /></div>
+            <div class="field"><label for="position">Position</label><select id="position" name="position"><option>Forward</option><option>Midfielder</option><option>Defender</option></select></div>
+          </div>
+          <button class="button setup-submit" type="submit">Start my career <span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+
+      <section class="panel" id="game-panel" hidden>
+        <div class="game-grid">
+          <aside class="player-card" aria-label="Player profile and ratings">
+            <div class="player-head"><div class="avatar" aria-hidden="true">⚽</div><div><h2 id="profile-name">Player</h2><p id="profile-meta">Forward · Age 17</p></div></div>
+            <div class="club-row"><span>Current club</span><strong id="club-name">Youth Academy</strong></div>
+            <div id="stat-list"></div>
+          </aside>
+          <div class="season-main">
+            <p class="eyebrow" id="season-eyebrow">SEASON 1</p>
+            <h2 id="season-title">Age 17: Your first season</h2>
+            <p id="season-instructions">Choose how to invest in your career this year. There’s no perfect strategy.</p>
+            <div class="action-grid" id="action-grid">
+              <button class="action-card" type="button" data-action="train"><span class="action-icon" aria-hidden="true">🏋️</span><strong>Train hard</strong><small>Skill rises; fitness takes a hit.</small></button>
+              <button class="action-card" type="button" data-action="rest"><span class="action-icon" aria-hidden="true">🧘</span><strong>Rest &amp; recover</strong><small>Restore fitness and protect your season.</small></button>
+              <button class="action-card" type="button" data-action="media"><span class="action-icon" aria-hidden="true">🎙️</span><strong>Media &amp; sponsors</strong><small>Grow fame and money; lose a little focus.</small></button>
+            </div>
+            <div id="season-message" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel career-end" id="end-panel" hidden aria-live="polite"></section>
+    </section>
+
+    <p class="footer">A season-by-season soccer career game. Your choices shape the legacy.</p>
+  </main>
+
+  <script>
+    "use strict";
+
+    // Tune these values to change the starting range, career length, and event frequency.
+    const STARTING_STATS = { min: 40, max: 60 };
+    const STARTING_AGE = 17;
+    const MIN_RETIREMENT_AGE = 36;
+    const MAX_RETIREMENT_AGE = 38;
+    const EVENT_CHANCE = 0.34;
+    const CLUBS = ["Youth Academy", "Local FC", "Premier City", "World Elite"];
+    const STAT_NAMES = ["Skill", "Fitness", "Fame", "Money"];
+
+    const setupPanel = document.querySelector("#setup-panel");
+    const gamePanel = document.querySelector("#game-panel");
+    const endPanel = document.querySelector("#end-panel");
+    const setupForm = document.querySelector("#setup-form");
+    const actionGrid = document.querySelector("#action-grid");
+    const messageBox = document.querySelector("#season-message");
+    const seasonTag = document.querySelector("#season-tag");
+
+    let career = null;
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function clamp(value) {
+      return Math.max(0, Math.min(100, Math.round(value)));
+    }
+
+    function escapeHTML(value) {
+      return value.replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function changeStat(stat, amount) {
+      career.stats[stat] = clamp(career.stats[stat] + amount);
+    }
+
+    function formatMoney(value) {
+      return `${value} / 100`;
+    }
+
+    function renderStats() {
+      document.querySelector("#profile-name").textContent = career.name;
+      document.querySelector("#profile-meta").textContent = `${career.position} · Age ${career.age}`;
+      document.querySelector("#club-name").textContent = career.club;
+
+      const list = document.querySelector("#stat-list");
+      list.innerHTML = "";
+      STAT_NAMES.forEach((stat) => {
+        const value = career.stats[stat];
+        const row = document.createElement("div");
+        row.className = "stat";
+        row.innerHTML = `<div class="stat-top"><span>${stat}</span><strong>${stat === "Money" ? formatMoney(value) : `${value} / 100`}</strong></div><div class="meter" role="meter" aria-label="${stat}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"><div class="meter-fill" style="width:${value}%"></div></div>`;
+        list.append(row);
+      });
+
+      document.querySelector("#season-eyebrow").textContent = `SEASON ${career.seasons + 1} · AGE ${career.age}`;
+      document.querySelector("#season-title").textContent = `Age ${career.age}: ${career.seasons === 0 ? "Your first season" : "A new challenge"}`;
+      seasonTag.textContent = `SEASON ${career.seasons + 1}`;
+    }
+
+    function startCareer(name, position) {
+      career = {
+        name,
+        position,
+        age: STARTING_AGE,
+        retirementAge: randomInt(MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE),
+        get club() { return CLUBS[this.clubIndex]; },
+        stats: {
+          Skill: randomInt(STARTING_STATS.min, STARTING_STATS.max),
+          Fitness: randomInt(STARTING_STATS.min, STARTING_STATS.max),
+          Fame: randomInt(STARTING_STATS.min, STARTING_STATS.max),
+          Money: randomInt(STARTING_STATS.min, STARTING_STATS.max)
+        },
+        clubIndex: 0,
+        seasons: 0,
+        goals: 0,
+        cleanSheets: 0,
+        trophies: 0,
+        history: [],
+        finished: false
+      };
+
+      setupPanel.hidden = true;
+      endPanel.hidden = true;
+      gamePanel.hidden = false;
+      seasonTag.hidden = false;
+      messageBox.innerHTML = "";
+      actionGrid.hidden = false;
+      renderStats();
+    }
+
+    function selectAction(action) {
+      if (!career || career.finished) return;
+      actionGrid.hidden = true;
+      messageBox.innerHTML = "";
+
+      if (action === "train") {
+        changeStat("Skill", randomInt(8, 13));
+        changeStat("Fitness", -randomInt(7, 12));
+      } else if (action === "rest") {
+        changeStat("Fitness", randomInt(12, 18));
+        changeStat("Skill", 1);
+      } else {
+        changeStat("Fame", randomInt(8, 14));
+        changeStat("Money", randomInt(8, 15));
+        changeStat("Skill", -randomInt(1, 3));
+      }
+
+      const event = Math.random() < EVENT_CHANCE ? randomEvent() : null;
+      if (event) showEvent(event);
+      else finishSeason("A steady season. You made your choice and kept moving forward.");
+    }
+
+    function randomEvent() {
+      const pool = [
+        {
+          title: "Breakout season!",
+          text: "Your performances are turning heads. A run of standout matches gives your confidence a lift.",
+          type: "automatic",
+          apply() { changeStat("Skill", 6); changeStat("Fame", 5); }
+        },
+        {
+          title: "Transfer interest",
+          text: "A club from the next level has asked about you. Do you accept the move and the pressure that comes with it?",
+          choices: [
+            { label: "Accept the move", effect() { changeStat("Fame", 7); changeStat("Fitness", -4); career.transferBoost = true; } },
+            { label: "Stay and develop", effect() { changeStat("Skill", 5); changeStat("Fitness", 2); } }
+          ]
+        },
+        {
+          title: "Rivalry match",
+          text: "Your biggest rival is across the pitch. You can play it safe or take a chance to make a statement.",
+          choices: [
+            { label: "Keep it composed", effect() { changeStat("Fitness", 2); changeStat("Fame", 2); } },
+            { label: "Go for the big moment", effect() { if (Math.random() < 0.58) { changeStat("Skill", 6); changeStat("Fame", 5); } else { changeStat("Fitness", -9); } } }
+          ]
+        },
+        {
+          title: "A tough conversation",
+          text: "You and your coach disagree about your role. How will you handle it?",
+          choices: [
+            { label: "Talk it through", effect() { changeStat("Skill", 3); changeStat("Fame", 2); } },
+            { label: "Prove it on the pitch", effect() { changeStat("Skill", 5); changeStat("Fitness", -5); } }
+          ]
+        },
+        {
+          title: "A knock in training",
+          text: "You take a hard knock. You can sit out and recover, or risk playing through it for the team.",
+          choices: [
+            { label: "Rest and rehab", effect() { changeStat("Fitness", 7); changeStat("Skill", -2); } },
+            { label: "Play through it", effect() { if (career.stats.Fitness < 28 && Math.random() < 0.45) { career.careerEndingInjury = true; } else { changeStat("Fame", 4); changeStat("Fitness", -12); } } }
+          ]
+        }
+      ];
+      return pool[randomInt(0, pool.length - 1)];
+    }
+
+    function showEvent(event) {
+      if (event.type === "automatic") {
+        event.apply();
+        finishSeason(`${event.title} ${event.text}`);
+        return;
+      }
+
+      const notice = document.createElement("div");
+      notice.className = "notice";
+      notice.innerHTML = `<h3>${event.title}</h3><p>${event.text}</p>`;
+      const buttons = document.createElement("div");
+      buttons.className = "event-actions";
+      event.choices.forEach((choice) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button secondary";
+        button.textContent = choice.label;
+        button.addEventListener("click", () => {
+          choice.effect();
+          const ending = career.careerEndingInjury;
+          career.careerEndingInjury = false;
+          if (ending) finishSeason("A serious injury ended your season.", true);
+          else finishSeason(`${event.title} ${event.text} Your response shaped the season.`);
+        }, { once: true });
+        buttons.append(button);
+      });
+      notice.append(buttons);
+      messageBox.replaceChildren(notice);
+    }
+
+    function clubProgression() {
+      const next = career.clubIndex + 1;
+      if (next >= CLUBS.length) return;
+      const threshold = [0, 58, 73, 87][next];
+      const rating = career.stats.Skill * 0.65 + career.stats.Fame * 0.35;
+      if (rating >= threshold || career.transferBoost) {
+        career.clubIndex = next;
+        career.transferBoost = false;
+      }
+    }
+
+    function seasonOutput() {
+      const fitnessFactor = Math.max(0.35, career.stats.Fitness / 100);
+      const clubBonus = career.clubIndex * 1.7;
+      const base = (career.stats.Skill * 0.13 + career.stats.Fame * 0.035 + clubBonus) * fitnessFactor;
+      if (career.position === "Defender") return { label: "Clean sheets", amount: Math.max(1, Math.round(base / 1.35 + randomInt(0, 3))) };
+      const positionBonus = career.position === "Forward" ? 2.2 : 0.4;
+      return { label: "Goals scored", amount: Math.max(0, Math.round(base / 1.65 + positionBonus + randomInt(0, 4))) };
+    }
+
+    function finishSeason(message, careerEndingSeason = false) {
+      // Fitness dips with age, so recovery matters more in the later seasons.
+      const ageCost = Math.max(1, Math.floor((career.age - 25) / 4) + 1);
+      changeStat("Fitness", -ageCost);
+      const output = seasonOutput();
+      if (career.position === "Defender") career.cleanSheets += output.amount;
+      else career.goals += output.amount;
+
+      const trophyChance = Math.min(0.72, 0.08 + career.clubIndex * 0.13 + career.stats.Skill / 250);
+      const wonTrophy = !careerEndingSeason && Math.random() < trophyChance;
+      if (wonTrophy) career.trophies += 1;
+
+      const seasonClub = career.club;
+      career.history.push({
+        age: career.age,
+        club: seasonClub,
+        output: output.amount,
+        outputLabel: output.label,
+        trophy: wonTrophy
+      });
+      clubProgression();
+
+      const seasonNumber = career.seasons + 1;
+      const seasonAge = career.age;
+      career.seasons += 1;
+      renderStats();
+
+      const trophyLine = wonTrophy ? " Your club also lifted a trophy!" : "";
+      const clubLine = seasonClub !== career.club ? ` You earned a move to ${career.club}.` : "";
+      const summary = document.createElement("div");
+      summary.className = "notice";
+      summary.innerHTML = `<h3>Season ${seasonNumber} summary · Age ${seasonAge}</h3><p>${message}${clubLine}${trophyLine}</p><div class="summary-strip"><span class="summary-chip">${output.amount} ${output.label.toLowerCase()}</span><span class="summary-chip">Club: ${seasonClub}</span><span class="summary-chip">Fitness −${ageCost} from age</span></div>`;
+
+      if (career.age >= career.retirementAge) {
+        messageBox.replaceChildren(summary);
+        career.age += 1;
+        endCareer("You chose your final season and left the game on your own terms.");
+        return;
+      }
+
+      if (careerEndingSeason) {
+        career.age += 1;
+        messageBox.replaceChildren(summary);
+        endCareer("A career-ending injury forced you to retire early.");
+        return;
+      }
+
+      career.age += 1;
+      const nextButton = document.createElement("button");
+      nextButton.type = "button";
+      nextButton.className = "button";
+      nextButton.style.marginTop = "14px";
+      nextButton.textContent = `Play season at age ${career.age} →`;
+      nextButton.addEventListener("click", () => {
+        messageBox.innerHTML = "";
+        actionGrid.hidden = false;
+        renderStats();
+        document.querySelector("#season-title").textContent = `Age ${career.age}: A new challenge`;
+      }, { once: true });
+      summary.append(nextButton);
+      messageBox.replaceChildren(summary);
+    }
+
+    function careerRank() {
+      const keyStat = career.position === "Defender" ? career.cleanSheets : career.goals;
+      const highOutput = career.position === "Defender" ? 65 : 145;
+      if (career.trophies >= 7 && keyStat >= highOutput && career.stats.Fame >= 90) return "Greatest of All Time";
+      if (career.trophies >= 4 && keyStat >= Math.floor(highOutput * 0.65)) return "World Class";
+      if (career.trophies >= 2 || career.clubIndex >= 2 || keyStat >= Math.floor(highOutput * 0.35)) return "Club Legend";
+      return "Journeyman";
+    }
+
+    function endCareer(reason) {
+      if (!career || career.finished) return;
+      career.finished = true;
+      actionGrid.hidden = true;
+      gamePanel.hidden = true;
+      endPanel.hidden = false;
+      seasonTag.textContent = "CAREER COMPLETE";
+
+      const careerOutput = career.position === "Defender" ? career.cleanSheets : career.goals;
+      const outputLabel = career.position === "Defender" ? "Clean sheets" : "Career goals";
+      const rank = careerRank();
+      const historyItems = career.history.slice(-8).reverse().map((item) => `<li><span>Age ${item.age} · ${item.club}</span><strong>${item.output} ${item.outputLabel.toLowerCase()}${item.trophy ? " · 🏆" : ""}</strong></li>`).join("");
+
+      endPanel.innerHTML = `
+        <div class="trophy" aria-hidden="true">${reason.includes("injury") ? "🩹" : "🏆"}</div>
+        <p class="eyebrow">THE FINAL WHISTLE</p>
+        <h2>${escapeHTML(career.name)}’s career is complete</h2>
+        <p>${reason} Your story ends at age ${Math.max(STARTING_AGE, career.age - 1)} with ${career.club}.</p>
+        <div class="rank-badge">${rank}</div>
+        <div class="final-grid">
+          <div class="final-stat"><strong>${careerOutput}</strong><span>${outputLabel}</span></div>
+          <div class="final-stat"><strong>${career.trophies}</strong><span>Trophies</span></div>
+          <div class="final-stat"><strong>${career.seasons}</strong><span>Seasons played</span></div>
+          <div class="final-stat"><strong>${career.club}</strong><span>Final club</span></div>
+        </div>
+        <div class="summary-strip" style="justify-content:center;margin-bottom:22px">
+          ${STAT_NAMES.map((stat) => `<span class="summary-chip">${stat}: ${career.stats[stat]}</span>`).join("")}
+        </div>
+        <div class="end-actions"><button class="button" type="button" id="restart-button">Start a new career <span aria-hidden="true">↻</span></button></div>
+        ${career.history.length ? `<div class="history"><h3>Recent seasons</h3><ul class="history-list">${historyItems}</ul></div>` : ""}
+      `;
+      document.querySelector("#restart-button").addEventListener("click", resetCareer, { once: true });
+    }
+
+    function resetCareer() {
+      career = null;
+      endPanel.hidden = true;
+      gamePanel.hidden = true;
+      setupPanel.hidden = false;
+      seasonTag.hidden = true;
+      seasonTag.textContent = "NEW SAVE";
+      setupForm.reset();
+      document.querySelector("#player-name").focus();
+    }
+
+    setupForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = document.querySelector("#player-name").value.trim();
+      if (!name) return;
+      startCareer(name, document.querySelector("#position").value);
+    });
+
+    actionGrid.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (button) selectAction(button.dataset.action);
+    });
+  </script>
+</body>
+</html>
