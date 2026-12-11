@@ -49,3 +49,12 @@ h1, h2 {
 .footer a {
   color: #ffd966;
 }
+
+.video, .tableau {
+  margin: 20px 0;
+  text-align: center;
+}
+
+.video iframe {
+  max-width: 100%;
+}
